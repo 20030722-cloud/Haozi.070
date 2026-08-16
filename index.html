@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS 點餐結算系統</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 15px;
+      background-color: #f4f6f8;
+      color: #333;
+    }
+    h2, h3 {
+      text-align: center;
+      margin-top: 0;
+    }
+    
+    /* 1. 產品點擊區 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .menu-btn {
+      background: #ffffff;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 18px 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #2c3e50;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .menu-btn:active {
+      background-color: #e3f2fd;
+      transform: scale(0.97);
+    }
+
+    /* 2. 當前點餐單 */
+    .cart-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed #eee;
+      font-size: 1.1rem;
+    }
+    .cart-item:last-child {
+      border-bottom: none;
+    }
+    .btn-del-cart {
+      background: #ffcdd2;
+      color: #b71c1c;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* 送單按鈕 */
+    .btn-submit {
+      width: 100%;
+      padding: 15px;
+      background-color: #2e7d32;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .btn-submit:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+
+    /* 3. 今日歷史訂單紀錄 */
+    .history-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .history-card {
+      background: #f9f9f9;
+      border-left: 4px solid #1e88e5;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 0 8px 8px 0;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    .history-content {
+      font-size: 1rem;
+      color: #333;
+    }
+    .btn-del-order {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: normal;
+    }
+
+    /* 4. 每日總結統計區 */
+    .summary-box {
+      background: #1e88e5;
+      color: white;
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .summary-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+      font-size: 1.1rem;
+    }
+    .summary-list li {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .btn-reset {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      background-color: #d32f2f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>POS 點餐結算系統</h2>
+
+  <!-- 1. 產品點擊區 -->
+  <div class="menu-grid">
+    <button class="menu-btn" onclick="addToCart('麵線')">麵線</button>
+    <button class="menu-btn" onclick="addToCart('蛋餅')">蛋餅</button>
+    <button class="menu-btn" onclick="addToCart('蔥油餅')">蔥油餅</button>
+    <button class="menu-btn" onclick="addToCart('紅茶')">紅茶</button>
+  </div>
+
+  <!-- 2. 本單點餐明細 -->
+  <div class="cart-box">
+    <h3 style="margin-bottom:10px; text-align:left; font-size:1.1rem; color:#555;">本次點餐：</h3>
+    <div id="cartItems">
+      <div style="color:#888; text-align:center; padding: 10px 0;">請點擊上方產品加入</div>
+    </div>
+  </div>
+
+  <button id="submitBtn" class="btn-submit" onclick="submitOrder()" disabled>送單（完成本單）</button>
+
+  <!-- 3. 今日歷史訂單明細 -->
+  <div class="history-box">
+    <h3 style="margin-bottom:10px; text-align:left; font-size:1.1rem; color:#333;">今日送單紀錄（最新在最上）</h3>
+    <div id="historyList" style="max-height: 250px; overflow-y: auto;">
+      <div style="color:#888; text-align:center; padding: 10px 0;">尚無送單紀錄</div>
+    </div>
+  </div>
+
+  <!-- 4. 今日累積總結區 -->
+  <div class="summary-box">
+    <h3>今日累計銷售總結</h3>
+    <ul class="summary-list" id="summaryList"></ul>
+    <hr style="border-color: rgba(255,255,255,0.3); margin: 10px 0;">
+    <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem;">
+      <span>總訂單數：</span>
+      <span id="totalOrders">0 單</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem; margin-top: 5px;">
+      <span>總銷售數量：</span>
+      <span id="totalCount">0 份</span>
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="resetData()">開啟新的一天（清空今日所有紀錄）</button>
+
+  <script>
+    const products = ['麵線', '蛋餅', '蔥油餅', '紅茶'];
+    
+    // 當前單筆點餐
+    let currentCart = {};
+
+    // 今日歷史訂單清單 (從本地儲存載入)
+    let orderHistory = JSON.parse(localStorage.getItem('orderHistory')) || [];
+
+    // 點擊產品加入點單
+    function addToCart(item) {
+      if (!currentCart[item]) currentCart[item] = 0;
+      currentCart[item] += 1;
+      renderCart();
+    }
+
+    // 扣除點單品項
+    function removeFromCart(item) {
+      if (currentCart[item]) {
+        currentCart[item] -= 1;
+        if (currentCart[item] <= 0) delete currentCart[item];
+      }
+      renderCart();
+    }
+
+    // 渲染「當前點餐單」
+    function renderCart() {
+      const cartItemsDiv = document.getElementById('cartItems');
+      const submitBtn = document.getElementById('submitBtn');
+      const keys = Object.keys(currentCart);
+
+      if (keys.length === 0) {
+        cartItemsDiv.innerHTML = '<div style="color:#888; text-align:center; padding: 10px 0;">請點擊上方產品加入</div>';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      submitBtn.disabled = false;
+      cartItemsDiv.innerHTML = '';
+      
+      keys.forEach(item => {
+        cartItemsDiv.innerHTML += `
+          <div class="cart-item">
+            <span><strong>${item}</strong> x ${currentCart[item]}</span>
+            <button class="btn-del-cart" onclick="removeFromCart('${item}')">-1</button>
+          </div>
+        `;
+      });
+    }
+
+    // 點擊「送單」：記錄當前訂單時間與內容，並自動存檔
+    function submitOrder() {
+      const now = new Date();
+      const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      // 計算目前歷史紀錄中最大的 ID，確保 ID 不重複
+      const nextId = orderHistory.length > 0 ? Math.max(...orderHistory.map(o => o.id)) + 1 : 1;
+
+      // 建立訂單物件
+      const newOrder = {
+        id: nextId,
+        time: timeString,
+        items: { ...currentCart }
+      };
+
+      // 加入歷史紀錄 (排在最前面，讓最新的在最上方)
+      orderHistory.unshift(newOrder);
+
+      // 儲存到手機
+      saveAndRender();
+
+      // 清空當前購物車
+      currentCart = {};
+      renderCart();
+    }
+
+    // 刪除單筆歷史訂單
+    function deleteSingleOrder(orderId) {
+      if (confirm(`確定要刪除 單號 #${orderId} 這筆訂單嗎？`)) {
+        orderHistory = orderHistory.filter(order => order.id !== orderId);
+        saveAndRender();
+      }
+    }
+
+    // 統一儲存並更新畫面
+    function saveAndRender() {
+      localStorage.setItem('orderHistory', JSON.stringify(orderHistory));
+      renderHistoryAndSummary();
+    }
+
+    // 渲染「歷史紀錄」與「統一結算總結」
+    function renderHistoryAndSummary() {
+      const historyList = document.getElementById('historyList');
+      const summaryList = document.getElementById('summaryList');
+      
+      // 1. 渲染歷史訂單紀錄
+      if (orderHistory.length === 0) {
+        historyList.innerHTML = '<div style="color:#888; text-align:center; padding: 10px 0;">尚無送單紀錄</div>';
+      } else {
+        historyList.innerHTML = '';
+        orderHistory.forEach(order => {
+          const itemDetails = Object.entries(order.items)
+            .map(([item, count]) => `${item} x${count}`)
+            .join('、');
+
+          historyList.innerHTML += `
+            <div class="history-card">
+              <div class="history-header">
+                <span>單號 #${order.id} (${order.time})</span>
+                <button class="btn-del-order" onclick="deleteSingleOrder(${order.id})">刪除</button>
+              </div>
+              <div class="history-content">${itemDetails}</div>
+            </div>
+          `;
+        });
+      }
+
+      // 2. 統一結算各產品總數量
+      let totalItemsCount = 0;
+      let productTotals = { '麵線': 0, '蛋餅': 0, '蔥油餅': 0, '紅茶': 0 };
+
+      orderHistory.forEach(order => {
+        Object.entries(order.items).forEach(([item, count]) => {
+          if (productTotals[item] !== undefined) {
+            productTotals[item] += count;
+          } else {
+            productTotals[item] = count;
+          }
+          totalItemsCount += count;
+        });
+      });
+
+      // 3. 渲染總結數字
+      summaryList.innerHTML = '';
+      products.forEach(item => {
+        const count = productTotals[item] || 0;
+        summaryList.innerHTML += `
+          <li>
+            <span>${item}</span>
+            <span>${count} 份</span>
+          </li>
+        `;
+      });
+
+      document.getElementById('totalOrders').innerText = orderHistory.length + ' 單';
+      document.getElementById('totalCount').innerText = totalItemsCount + ' 份';
+    }
+
+    // 清空今日資料
+    function resetData() {
+      if (confirm('確定要清空今天的所有歷史訂單與累積總量嗎？')) {
+        orderHistory = [];
+        localStorage.removeItem('orderHistory');
+        currentCart = {};
+        renderCart();
+        renderHistoryAndSummary();
+      }
+    }
+
+    // 頁面初始化
+    renderHistoryAndSummary();
+  </script>
+</body>
+</html>
